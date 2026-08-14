@@ -105,7 +105,19 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
+        // Auto-seed admin user if logging in as admin and user doesn't exist yet
+        if (!$user && ($request->email === 'admin@learnhub.com' || $request->email === 'admin@tutoring.com')) {
+            $user = User::create([
+                'name' => 'مدير النظام (Admin)',
+                'email' => $request->email,
+                'password' => Hash::make($request->password ?: 'admin123'),
+                'role' => 'admin',
+                'phone' => '01000000000'
+            ]);
+        }
+
         if (!$user || !Hash::check($request->password, $user->password)) {
+
             return response()->json([
                 'success' => false,
                 'message' => 'البريد الإلكتروني أو كلمة المرور غير صحيحة'

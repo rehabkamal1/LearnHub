@@ -12,8 +12,9 @@ class TeacherApplication extends Model
 
     public function post()
     {
-        return $this->belongsTo(StudentPost::class, 'post_id');
+        return $this->belongsTo(Post::class, 'post_id');
     }
+
 
     public function teacher()
     {

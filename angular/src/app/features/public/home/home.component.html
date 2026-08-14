@@ -1,0 +1,77 @@
+<div class="min-h-screen bg-slate-50/70 text-slate-900 overflow-x-hidden font-cairo">
+
+  <!-- ==================== 1. Eager Above-The-Fold Sections ==================== -->
+
+  <!-- Hero Section (Deep Emerald + Contour SVG + 3 Stat Counter Pills) -->
+  <app-hero-section />
+
+  <!-- Brand Partners Strip (Google, Trello, monday, Notion, Slack) -->
+  <app-brand-partners />
+
+  <!-- Search & Filter Bar -->
+  <app-hero-search />
+
+  <!-- ==================== 2. Selective Deferred Sections ==================== -->
+
+  <!-- 3 Steps Journey (01, 02, 03) -->
+  @defer (on viewport) {
+  <app-how-it-works />
+  } @placeholder {
+  <div class="h-64 mx-4 sm:mx-8 my-12 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+  }
+
+  <!-- Featured Teachers Grid with Category Filter Tabs -->
+  @defer (on viewport) {
+  <app-featured-teachers [teachers]="teachers()" [isLoading]="isLoadingTeachers()" />
+  } @placeholder {
+  <div class="max-w-7xl mx-auto px-4 py-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="h-80 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+      <div class="h-80 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+      <div class="h-80 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+      <div class="h-80 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+    </div>
+  </div>
+  }
+
+  <!-- Trust & Stats Split Section (95%, 1M+, 10K+) -->
+  @defer (on viewport) {
+  <app-trust-stats />
+  } @placeholder {
+  <div class="h-80 max-w-7xl mx-auto px-4 my-12 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+  }
+
+  <!-- Student Request Feature Highlight -->
+  @defer (on viewport) {
+  <app-student-request />
+  } @placeholder {
+  <div class="h-72 mx-4 sm:mx-8 my-12 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+  }
+
+  <!-- Subjects Grid -->
+  <app-subjects-section />
+
+  <!-- Educational News & Articles (Latest Articles) -->
+  @defer (on viewport) {
+  <app-educational-news />
+  } @placeholder {
+  <div class="h-64 max-w-7xl mx-auto px-4 my-12 bg-slate-200/60 animate-pulse rounded-3xl"></div>
+  }
+
+  <!-- Conditional Promo Banner -->
+  @defer (on viewport) {
+  @if (activeAd(); as ad) {
+  <app-advertisement-banner [ad]="ad" />
+  }
+  } @placeholder {
+  <div class="h-28 max-w-7xl mx-auto my-8"></div>
+  }
+
+  <!-- Final Converting Pre-Footer CTA -->
+  @defer (on viewport) {
+  <app-final-cta />
+  } @placeholder {
+  <div class="h-64 bg-slate-200/60 animate-pulse"></div>
+  }
+
+</div>
