@@ -43,12 +43,14 @@ import { PostService } from '../../../../core/services/post.service';
             <p class="text-xs text-slate-500 mt-1">متابعة المنشورات وطلبات الدروس المنشورة في مجتمع التعلم والعروض المقدمة عليها.</p>
           </div>
 
-          <div class="flex items-center gap-3">
-            <select [(ngModel)]="postTypeFilter" (change)="postsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+          <div class="flex flex-wrap items-center gap-3">
+            <select [ngModel]="postTypeFilter()" (ngModelChange)="postTypeFilter.set($event); postsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
               <option value="all">جميع المنشورات</option>
               <option value="student_request">طلبات دروس</option>
               <option value="teacher_post">عروض معلمين</option>
             </select>
+
+            <input [ngModel]="searchPostQuery()" (ngModelChange)="searchPostQuery.set($event); postsPage.set(1)" placeholder="بحث بعنوان المنشور، صاحب الطلب، المادة..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-64 focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -113,7 +115,8 @@ import { PostService } from '../../../../core/services/post.service';
 export class AdminPostsComponent implements OnInit {
   postService = inject(PostService);
 
-  postTypeFilter = 'all';
+  searchPostQuery = signal<string>('');
+  postTypeFilter = signal<string>('all');
   postsPage = signal<number>(1);
   pageSize = 10;
 
@@ -127,11 +130,26 @@ export class AdminPostsComponent implements OnInit {
   });
 
   filteredPostsList = computed(() => {
-    const type = this.postTypeFilter;
+    const type = this.postTypeFilter();
+    const query = this.searchPostQuery().trim().toLowerCase();
     let list = this.allPosts();
+
     if (type !== 'all') {
       list = list.filter(p => p.postType === type);
     }
+
+    if (query) {
+      list = list.filter(p =>
+        (p.title && p.title.toLowerCase().includes(query)) ||
+        (p.description && p.description.toLowerCase().includes(query)) ||
+        (p.authorName && p.authorName.toLowerCase().includes(query)) ||
+        (p.subjectName && p.subjectName.toLowerCase().includes(query)) ||
+        (p.subject && p.subject.toLowerCase().includes(query)) ||
+        (p.budget && String(p.budget).includes(query)) ||
+        String(p.id).toLowerCase().includes(query)
+      );
+    }
+
     return list;
   });
 

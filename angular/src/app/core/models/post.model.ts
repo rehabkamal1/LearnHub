@@ -39,7 +39,7 @@ export interface StudentPost {
   proposalsCount: number;
   isLiked?: boolean;
   isSaved?: boolean;
-  status: 'active' | 'closed' | 'hidden';
+  status: 'active' | 'closed' | 'accepted' | 'hidden';
   createdAt: string;
   timestamp?: string;
 }

@@ -443,7 +443,10 @@ export class TeacherDetailComponent implements OnInit {
         const dateNum = d.getDate();
         const monthName = months[d.getMonth()];
         const formattedDate = `${dateNum} ${monthName}`;
-        const dateStr = d.toISOString().split('T')[0];
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
 
         list.push({
           dateStr,
@@ -459,8 +462,11 @@ export class TeacherDetailComponent implements OnInit {
     if (list.length === 0) {
       const d = new Date(today);
       d.setDate(today.getDate() + 1);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
       list.push({
-        dateStr: d.toISOString().split('T')[0],
+        dateStr: `${yyyy}-${mm}-${dd}`,
         dayName: 'غداً (' + daysMap[d.getDay()] + ')',
         formattedDate: `${d.getDate()} ${months[d.getMonth()]}`,
         fullDate: d
@@ -542,6 +548,11 @@ export class TeacherDetailComponent implements OnInit {
     const user = this.authService.currentUser();
     const fullScheduleStr = this.getFormattedSelectedSchedule();
     
+    // Construct precise date-time parameter e.g. "2026-08-15 04:00 مساءً"
+    const preciseScheduledAt = this.selectedDateObj 
+      ? `${this.selectedDateObj.dateStr} ${this.selectedTimeSlot}`
+      : fullScheduleStr;
+
     this.sessionService.bookSession({
       studentId: user?.id || 'usr_student_1',
       studentName: user?.name || 'طالب جديد',
@@ -549,11 +560,21 @@ export class TeacherDetailComponent implements OnInit {
       teacherName: this.teacher.name,
       teacherAvatar: this.teacher.avatar,
       subject: this.bookingSubject,
-      scheduledAt: fullScheduleStr,
+      scheduledAt: preciseScheduledAt,
       durationMinutes: this.teacher.sessionDurationMinutes,
       price: this.teacher.hourlyRate
     }).subscribe({
-      next: () => {
+      next: (res: any) => {
+        if (res && res.success === false) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'تنبيه المواعيد',
+            text: res.message || 'الموعد المحدد غير متوفر.',
+            confirmButtonColor: '#4c007e'
+          });
+          return;
+        }
+
         this.showBookingModal = false;
 
         Swal.fire({
@@ -568,10 +589,10 @@ export class TeacherDetailComponent implements OnInit {
         });
       },
       error: (err: any) => {
-        const errorMsg = err?.error?.message || 'حدث خطأ أثناء الاتصال بالخادم، يرجى المحاولة لاحقاً.';
+        const errorMsg = err?.error?.message || 'عذراً، يتعارض هذا الموعد مع حجز آخر بنفس التوقيت.';
         Swal.fire({
           icon: 'warning',
-          title: 'تنبيه المواعيد',
+          title: 'تنبيه المواعيد ⚠️',
           text: errorMsg,
           confirmButtonColor: '#4c007e'
         });

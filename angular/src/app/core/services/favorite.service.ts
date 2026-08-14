@@ -1,19 +1,33 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FavoriteService {
-  private STORAGE_KEY = 'learnhub_favorite_teachers';
+  private authService = inject(AuthService);
   
-  favoriteIds = signal<string[]>(this.loadFavorites());
+  favoriteIds = signal<string[]>([]);
 
-  private loadFavorites(): string[] {
+  constructor() {
+    this.reloadFavorites();
+  }
+
+  private getStorageKey(): string {
+    const user = this.authService.currentUser();
+    return user?.id ? `learnhub_favorites_user_${user.id}` : 'learnhub_favorites_guest';
+  }
+
+  reloadFavorites(): string[] {
     try {
-      const saved = localStorage.getItem(this.STORAGE_KEY);
-      return saved ? JSON.parse(saved) : ['1', 'tch_1'];
+      const key = this.getStorageKey();
+      const saved = localStorage.getItem(key);
+      const list = saved ? JSON.parse(saved) : [];
+      this.favoriteIds.set(list);
+      return list;
     } catch {
-      return ['1', 'tch_1'];
+      this.favoriteIds.set([]);
+      return [];
     }
   }
 
@@ -34,6 +48,7 @@ export class FavoriteService {
     }
     
     this.favoriteIds.set(updated);
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updated));
+    const key = this.getStorageKey();
+    localStorage.setItem(key, JSON.stringify(updated));
   }
 }

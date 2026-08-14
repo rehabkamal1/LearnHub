@@ -43,13 +43,15 @@ import { SessionService } from '../../../../core/services/session.service';
             <p class="text-xs text-slate-500 mt-1">متابعة مواعيد الحصص المجدولة بين الطلاب والمعلمين، حالات الدفع، وروابط الاجتماعات المباشرة.</p>
           </div>
 
-          <div class="flex items-center gap-3">
-            <select [(ngModel)]="sessionStatusFilter" (change)="sessionsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+          <div class="flex flex-wrap items-center gap-3">
+            <select [ngModel]="sessionStatusFilter()" (ngModelChange)="sessionStatusFilter.set($event); sessionsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
               <option value="all">جميع الحالات</option>
               <option value="awaiting_payment">بانتظار السداد</option>
               <option value="confirmed">مؤكدة</option>
               <option value="completed">مكتملة</option>
             </select>
+
+            <input [ngModel]="searchSessionQuery()" (ngModelChange)="searchSessionQuery.set($event); sessionsPage.set(1)" placeholder="بحث برقم الحصة، الطالب، المعلم، المادة..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-64 focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -119,7 +121,8 @@ import { SessionService } from '../../../../core/services/session.service';
 export class AdminSessionsComponent {
   sessionService = inject(SessionService);
 
-  sessionStatusFilter = 'all';
+  searchSessionQuery = signal<string>('');
+  sessionStatusFilter = signal<string>('all');
   sessionsPage = signal<number>(1);
   pageSize = 10;
 
@@ -129,11 +132,25 @@ export class AdminSessionsComponent {
   });
 
   filteredSessionsList = computed(() => {
-    const status = this.sessionStatusFilter;
+    const status = this.sessionStatusFilter();
+    const query = this.searchSessionQuery().trim().toLowerCase();
     let list = this.allSessions();
+
     if (status !== 'all') {
       list = list.filter(s => s.status === status);
     }
+
+    if (query) {
+      list = list.filter(s =>
+        String(s.id).toLowerCase().includes(query) ||
+        (s.studentName && s.studentName.toLowerCase().includes(query)) ||
+        (s.teacherName && s.teacherName.toLowerCase().includes(query)) ||
+        (s.subject && s.subject.toLowerCase().includes(query)) ||
+        (s.scheduledAt && s.scheduledAt.toLowerCase().includes(query)) ||
+        (s.price && String(s.price).includes(query))
+      );
+    }
+
     return list;
   });
 

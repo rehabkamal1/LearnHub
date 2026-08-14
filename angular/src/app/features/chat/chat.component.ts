@@ -144,6 +144,7 @@ import { Subscription, interval } from 'rxjs';
             <input 
               type="text" 
               [(ngModel)]="newMessageText" 
+              (input)="onInputTyped()"
               name="messageText"
               placeholder="اكتب رسالتك هنا..."
               class="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none min-w-0"
@@ -183,6 +184,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private pollingSub?: Subscription;
   private shouldScroll = true;
+  private typingTimeout: any;
 
   get conversations(): Conversation[] {
     return this.chatService.conversations();
@@ -206,26 +208,30 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   ngOnInit() {
     const isMobile = window.innerWidth < 768;
 
-    this.route.queryParams.subscribe(params => {
-      const pid = params['partnerId'];
-      if (pid) {
-        this.selectedPartnerId = String(pid);
-        this.chatService.ensureConversation(String(pid));
-      } else {
-        if (!isMobile && this.conversations.length > 0) {
-          this.selectedPartnerId = this.conversations[0].partnerId;
-          this.chatService.fetchMessages(this.selectedPartnerId).subscribe();
+    this.chatService.fetchConversations().subscribe(() => {
+      this.route.queryParams.subscribe(params => {
+        const pid = params['partnerId'];
+        if (pid) {
+          this.selectedPartnerId = String(pid);
+          this.chatService.ensureConversation(String(pid));
         } else {
-          this.selectedPartnerId = null;
+          if (!isMobile && this.conversations.length > 0) {
+            this.selectedPartnerId = this.conversations[0].partnerId;
+            this.chatService.fetchMessages(this.selectedPartnerId).subscribe();
+          } else {
+            this.selectedPartnerId = null;
+          }
         }
-      }
-      this.shouldScroll = true;
+        this.shouldScroll = true;
+      });
     });
 
-    // Real-time Live Polling every 3 seconds
+    // Real-time Live Polling every 3 seconds for messages, conversations & typing status
     this.pollingSub = interval(3000).subscribe(() => {
-      if (this.selectedPartnerId) {
+      if (this.selectedPartnerId && document.visibilityState === 'visible') {
         this.chatService.fetchMessages(this.selectedPartnerId).subscribe();
+        this.chatService.fetchConversations().subscribe();
+        this.chatService.checkTypingStatus(this.selectedPartnerId).subscribe();
       }
     });
   }
@@ -241,6 +247,20 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (this.pollingSub) {
       this.pollingSub.unsubscribe();
     }
+    if (this.typingTimeout) {
+      clearTimeout(this.typingTimeout);
+    }
+  }
+
+  onInputTyped() {
+    if (!this.selectedPartnerId) return;
+    this.chatService.sendTypingStatus(this.selectedPartnerId, true);
+    if (this.typingTimeout) clearTimeout(this.typingTimeout);
+    this.typingTimeout = setTimeout(() => {
+      if (this.selectedPartnerId) {
+        this.chatService.sendTypingStatus(this.selectedPartnerId, false);
+      }
+    }, 3000);
   }
 
   selectConversation(conv: Conversation) {
@@ -256,51 +276,14 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     const text = this.newMessageText.trim();
     this.newMessageText = '';
 
-    // 1. Send user message with single tick ✓ (Sent / Delivered) on LEFT side
-    this.chatService.sendMessage(partnerId, partnerName, text).subscribe();
+    if (this.typingTimeout) clearTimeout(this.typingTimeout);
+    this.chatService.sendTypingStatus(partnerId, false);
+
+    this.chatService.sendMessage(partnerId, partnerName, text).subscribe(() => {
+      this.chatService.fetchMessages(partnerId).subscribe();
+    });
     this.shouldScroll = true;
     setTimeout(() => this.scrollToBottom(), 50);
-
-    // 2. Partner reads the message and starts typing (3 bouncing dots trigger on RIGHT side)
-    setTimeout(() => {
-      if (this.selectedPartnerId === partnerId) {
-        // Mark previous messages as read with Double Sky-Blue Ticks ✓✓
-        this.chatService.markMessagesAsRead(partnerId);
-
-        // Turn ON 3 bouncing dots typing indicator on RIGHT side
-        this.chatService.setPartnerTyping(partnerId, true);
-        this.shouldScroll = true;
-        setTimeout(() => this.scrollToBottom(), 50);
-
-        // 3. After 3 seconds of typing with 3 bouncing dots, partner replies on RIGHT side
-        setTimeout(() => {
-          if (this.selectedPartnerId === partnerId) {
-            this.chatService.setPartnerTyping(partnerId, false);
-
-            const replyMsg: ChatMessage = {
-              id: 'reply_' + Date.now(),
-              senderId: partnerId,
-              senderName: partnerName,
-              receiverId: 'me',
-              receiverName: 'أنا',
-              content: 'تم الاستلام والاطلاع على التفاصيل بنجاح! نلتقي في موعد الحصة. 👍',
-              timestamp: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-              isMine: false,
-              status: 'read',
-              isRead: true
-            };
-
-            this.chatService.messagesList.update(dict => {
-              const existing = dict[partnerId] || [];
-              return { ...dict, [partnerId]: [...existing, replyMsg] };
-            });
-
-            this.shouldScroll = true;
-            setTimeout(() => this.scrollToBottom(), 50);
-          }
-        }, 3000);
-      }
-    }, 600);
   }
 
   private scrollToBottom(): void {

@@ -44,9 +44,19 @@ import Swal from 'sweetalert2';
             <p class="text-xs text-slate-500 mt-1">إنشاء بانرات ترويجية وتفعيلها للظهور في الصفحة الرئيسية للمستخدمين.</p>
           </div>
 
-          <button (click)="openAddAdModal()" class="px-4 py-2.5 bg-purple-950 hover:bg-purple-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer">
-            + إضافة إعلان ترويجي جديد
-          </button>
+          <div class="flex flex-wrap items-center gap-3">
+            <select [ngModel]="adStatusFilter()" (ngModelChange)="adStatusFilter.set($event); adsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
+              <option value="all">جميع الإعلانات</option>
+              <option value="active">النشطة فقط ✓</option>
+              <option value="inactive">غير النشطة</option>
+            </select>
+
+            <input [ngModel]="searchAdQuery()" (ngModelChange)="searchAdQuery.set($event); adsPage.set(1)" placeholder="بحث بعنوان الإعلان أو الرابط..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-56 focus:ring-2 focus:ring-purple-500">
+
+            <button (click)="openAddAdModal()" class="px-4 py-2.5 bg-purple-950 hover:bg-purple-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer">
+              + إضافة إعلان ترويجي جديد
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -77,7 +87,7 @@ import Swal from 'sweetalert2';
         <!-- Ads Pagination Bar -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100 text-xs">
           <span class="text-slate-500 font-medium">
-            عرض {{ adsStartIndex() }} إلى {{ adsEndIndex() }} من إجمالي {{ allAds().length }} إعلان
+            عرض {{ adsStartIndex() }} إلى {{ adsEndIndex() }} من إجمالي {{ filteredAdsList().length }} إعلان
           </span>
           <div class="flex items-center gap-2">
             <button [disabled]="adsPage() === 1" (click)="adsPage.set(adsPage() - 1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 rounded-lg font-bold transition-all cursor-pointer">السابق</button>
@@ -94,6 +104,8 @@ import Swal from 'sweetalert2';
 export class AdminAdsComponent {
   adService = inject(AdvertisementService);
 
+  searchAdQuery = signal<string>('');
+  adStatusFilter = signal<string>('all');
   adsPage = signal<number>(1);
   pageSize = 10;
 
@@ -102,15 +114,39 @@ export class AdminAdsComponent {
     return Array.isArray(list) ? list : [];
   });
 
+  filteredAdsList = computed(() => {
+    const status = this.adStatusFilter();
+    const query = this.searchAdQuery().trim().toLowerCase();
+    let list = this.allAds();
+
+    if (status === 'active') {
+      list = list.filter(a => a.isActive);
+    } else if (status === 'inactive') {
+      list = list.filter(a => !a.isActive);
+    }
+
+    if (query) {
+      list = list.filter(a =>
+        (a.title && a.title.toLowerCase().includes(query)) ||
+        (a.description && a.description.toLowerCase().includes(query)) ||
+        (a.badgeText && a.badgeText.toLowerCase().includes(query)) ||
+        (a.targetLink && a.targetLink.toLowerCase().includes(query)) ||
+        String(a.id).toLowerCase().includes(query)
+      );
+    }
+
+    return list;
+  });
+
   paginatedAds = computed(() => {
-    const list = this.allAds();
+    const list = this.filteredAdsList();
     const start = (this.adsPage() - 1) * this.pageSize;
     return list.slice(start, start + this.pageSize);
   });
 
-  totalAdsPages = computed(() => Math.ceil(this.allAds().length / this.pageSize));
-  adsStartIndex = computed(() => (this.allAds().length === 0 ? 0 : (this.adsPage() - 1) * this.pageSize + 1));
-  adsEndIndex = computed(() => Math.min(this.adsPage() * this.pageSize, this.allAds().length));
+  totalAdsPages = computed(() => Math.ceil(this.filteredAdsList().length / this.pageSize));
+  adsStartIndex = computed(() => (this.filteredAdsList().length === 0 ? 0 : (this.adsPage() - 1) * this.pageSize + 1));
+  adsEndIndex = computed(() => Math.min(this.adsPage() * this.pageSize, this.filteredAdsList().length));
 
   openAddAdModal() {
     Swal.fire({

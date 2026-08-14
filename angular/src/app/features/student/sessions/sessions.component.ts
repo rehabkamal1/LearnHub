@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -269,7 +269,7 @@ import Swal from 'sweetalert2';
     </div>
   `
 })
-export class StudentSessionsComponent {
+export class StudentSessionsComponent implements OnInit {
   sessionService = inject(SessionService);
   reviewService = inject(ReviewService);
   authService = inject(AuthService);
@@ -284,8 +284,15 @@ export class StudentSessionsComponent {
   isCheckoutOpen = false;
   selectedSessionForCheckout: TutoringSession | null = null;
 
+  ngOnInit() {
+    this.sessionService.fetchSessions().subscribe();
+  }
+
   get allSessions(): TutoringSession[] {
-    return this.sessionService.getSessions();
+    const user = this.authService.currentUser();
+    const list = this.sessionService.getSessions();
+    if (!user?.id) return list;
+    return list.filter(s => String(s.studentId) === String(user.id));
   }
 
   get awaitingPaymentCount(): number {

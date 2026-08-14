@@ -15,12 +15,12 @@ export class SessionService {
 
   constructor() {
     this.fetchSessions().subscribe();
-    // Smart poll sessions every 15 seconds only when document is active to optimize performance
+    // Smart poll sessions every 45 seconds only when document is active to optimize performance
     setInterval(() => {
       if (document.visibilityState === 'visible') {
         this.fetchSessions().subscribe();
       }
-    }, 15000);
+    }, 45000);
   }
 
   fetchSessions(): Observable<TutoringSession[]> {

@@ -107,6 +107,7 @@ export class StudentFavoritesComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.favoriteService.reloadFavorites();
     this.teacherService.fetchTeachers().subscribe();
   }
 

@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, tap, catchError } from 'rxjs';
+import { Observable, of, tap, map, catchError } from 'rxjs';
 import { ChatMessage, Conversation } from '../models/message.model';
 import { environment } from '../../../environments/environment';
 import { TeacherService } from './teacher.service';
@@ -15,98 +15,64 @@ export class ChatService {
   private authService = inject(AuthService);
   private apiUrl = `${environment.apiUrl}/messages`;
 
-  conversations = signal<Conversation[]>([
-    {
-      partnerId: '1',
-      partnerName: 'أ. دينا عمرو (معلم)',
-      partnerAvatar: 'https://ui-avatars.com/api/?name=Dina+Amr&background=4c007e&color=fff',
-      lastMessage: 'مرحباً! تفضل بكتابة استفسارك لمناقشة الجلسة والتفاصيل.',
-      lastTime: 'الآن',
-      unreadCount: 0
-    },
-    {
-      partnerId: 'tch_1',
-      partnerName: 'د. أحمد منصور',
-      partnerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-      lastMessage: 'مرحباً! قرأت عرضك على طلب درس الرياضيات ويمكننا البدء غداً.',
-      lastTime: '10:30 ص',
-      unreadCount: 1
-    },
-    {
-      partnerId: 'std_2',
-      partnerName: 'محمود سيد (طالب)',
-      partnerAvatar: 'https://ui-avatars.com/api/?name=Mahmoud+Sayed&background=10b981&color=fff',
-      lastMessage: 'شكراً يا دكتور، تم قبول العرض وحجز الحصة.',
-      lastTime: 'أمس',
-      unreadCount: 0
-    }
-  ]);
-
-  messagesList = signal<Record<string, ChatMessage[]>>({
-    '1': [
-      {
-        id: 'msg_init_1',
-        senderId: '1',
-        senderName: 'أ. دينا عمرو',
-        receiverId: 'me',
-        receiverName: 'أنا',
-        content: 'أهلاً بك في منصة LearnHub! يمكنك مراسلتي للاتفاق على مواعيد ودفع الجلسات.',
-        timestamp: 'الآن',
-        isMine: false,
-        status: 'read',
-        isRead: true
-      }
-    ],
-    'tch_1': [
-      {
-        id: 'msg_1',
-        senderId: 'tch_1',
-        senderName: 'د. أحمد منصور',
-        receiverId: 'me',
-        receiverName: 'أنا',
-        content: 'أهلاً بك! لقد اطلعت على طلبك لمادة الرياضيات للصف الأول الثانوي.',
-        timestamp: '10:28 ص',
-        isMine: false,
-        status: 'read',
-        isRead: true
-      },
-      {
-        id: 'msg_2',
-        senderId: 'me',
-        senderName: 'أنا',
-        receiverId: 'tch_1',
-        receiverName: 'د. أحمد منصور',
-        content: 'أهلاً دكتور أحمد، هل الموعد مناسب لك يوم السبت الساعة 6 مساءً؟',
-        timestamp: '10:29 ص',
-        isMine: true,
-        status: 'read',
-        isRead: true
-      }
-    ]
-  });
+  conversations = signal<Conversation[]>([]);
+  messagesList = signal<Record<string, ChatMessage[]>>({});
 
   // Dynamic Typing State Map (partnerId -> isTyping)
   typingMap = signal<Record<string, boolean>>({});
+
+  fetchConversations(): Observable<Conversation[]> {
+    const currentUser = this.authService.currentUser();
+    if (!currentUser?.id) {
+      this.conversations.set([]);
+      return of([]);
+    }
+
+    return this.http.get<Conversation[]>(`${environment.apiUrl}/conversations`, {
+      params: { userId: currentUser.id }
+    }).pipe(
+      tap(list => {
+        if (Array.isArray(list)) {
+          this.conversations.set(list);
+        } else {
+          this.conversations.set([]);
+        }
+      }),
+      catchError(() => {
+        this.conversations.set([]);
+        return of([]);
+      })
+    );
+  }
 
   setPartnerTyping(partnerId: string, isTyping: boolean) {
     this.typingMap.update(map => ({ ...map, [partnerId]: isTyping }));
   }
 
-  markMessagesAsRead(partnerId: string) {
-    this.messagesList.update(dict => {
-      const list = dict[partnerId] || [];
-      const updated = list.map(m => ({ ...m, status: 'read' as const, isRead: true }));
-      return { ...dict, [partnerId]: updated };
-    });
+  sendTypingStatus(partnerId: string, isTyping: boolean) {
+    const currentUserId = this.authService.currentUser()?.id;
+    if (!currentUserId || !partnerId) return;
+    this.http.post(`${environment.apiUrl}/messages/typing`, {
+      userId: currentUserId,
+      partnerId,
+      isTyping
+    }).subscribe({ error: () => {} });
   }
 
-  simulatePartnerTyping(partnerId: string, delayStartMs = 1200, durationMs = 3500) {
-    setTimeout(() => {
-      this.setPartnerTyping(partnerId, true);
-      setTimeout(() => {
-        this.setPartnerTyping(partnerId, false);
-      }, durationMs);
-    }, delayStartMs);
+  checkTypingStatus(partnerId: string): Observable<boolean> {
+    const currentUserId = this.authService.currentUser()?.id;
+    if (!currentUserId || !partnerId) return of(false);
+
+    return this.http.get<{ isTyping: boolean }>(`${environment.apiUrl}/messages/typing`, {
+      params: { userId: currentUserId, partnerId }
+    }).pipe(
+      map(res => {
+        const isTyping = !!res?.isTyping;
+        this.setPartnerTyping(partnerId, isTyping);
+        return isTyping;
+      }),
+      catchError(() => of(false))
+    );
   }
 
   ensureConversation(partnerId: string, partnerName?: string, partnerAvatar?: string): Conversation {

@@ -180,22 +180,41 @@ export class StudentDashboardComponent implements OnInit {
   sessionToPay: TutoringSession | null = null;
 
   ngOnInit() {
-    this.bookingService.fetchSessions().subscribe();
+    const user = this.authService.currentUser();
+    if (user?.id) {
+      this.bookingService.fetchSessions(user.role, user.id).subscribe();
+      this.postService.fetchPosts().subscribe();
+    } else {
+      this.bookingService.fetchSessions().subscribe();
+      this.postService.fetchPosts().subscribe();
+    }
   }
 
   upcomingSessions = computed(() => {
+    const user = this.authService.currentUser();
     const list = this.bookingService.sessions();
-    return Array.isArray(list) ? list.filter(s => s.status === 'confirmed' || s.status === 'awaiting_payment' || s.status === 'pending') : [];
+    if (!Array.isArray(list)) return [];
+    return list.filter(s => 
+      (user?.id ? String(s.studentId) === String(user.id) : true) &&
+      (s.status === 'confirmed' || s.status === 'awaiting_payment' || s.status === 'pending' || s.status === 'upcoming')
+    );
   });
 
   completedSessions = computed(() => {
+    const user = this.authService.currentUser();
     const list = this.bookingService.sessions();
-    return Array.isArray(list) ? list.filter(s => s.status === 'completed') : [];
+    if (!Array.isArray(list)) return [];
+    return list.filter(s => 
+      (user?.id ? String(s.studentId) === String(user.id) : true) &&
+      s.status === 'completed'
+    );
   });
 
   activePostsCount = computed(() => {
+    const user = this.authService.currentUser();
     const list = this.postService.getPosts();
-    return Array.isArray(list) ? list.length : 0;
+    if (!user?.id) return 0;
+    return list.filter(p => String(p.userId) === String(user.id)).length;
   });
 
   recentPosts = computed(() => {

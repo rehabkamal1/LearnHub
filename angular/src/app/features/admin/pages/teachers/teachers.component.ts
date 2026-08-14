@@ -46,13 +46,18 @@ import Swal from 'sweetalert2';
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <select [(ngModel)]="teacherVerificationFilter" (change)="teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
-              <option value="all">جميع المعلمين</option>
+            <select [ngModel]="teacherVerificationFilter()" (ngModelChange)="teacherVerificationFilter.set($event); teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
+              <option value="all">جميع حالات التوثيق</option>
               <option value="verified">الموثقون فقط ✓</option>
               <option value="unverified">غير الموثقين</option>
             </select>
 
-            <input [(ngModel)]="searchTeacherQuery" (ngModelChange)="teachersPage.set(1)" placeholder="بحث باسم المعلم أو التخصص..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-52 focus:ring-2 focus:ring-purple-500">
+            <select [ngModel]="teacherSubjectFilter()" (ngModelChange)="teacherSubjectFilter.set($event); teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
+              <option value="all">جميع التخصصات</option>
+              <option *ngFor="let s of allSubjectsList()" [value]="s">{{ s }}</option>
+            </select>
+
+            <input [ngModel]="searchTeacherQuery()" (ngModelChange)="searchTeacherQuery.set($event); teachersPage.set(1)" placeholder="بحث باسم المعلم، التخصص، المؤهل، السعر..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-60 focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -132,8 +137,9 @@ export class AdminTeachersComponent {
   teacherService = inject(TeacherService);
   router = inject(Router);
 
-  searchTeacherQuery = '';
-  teacherVerificationFilter = 'all';
+  searchTeacherQuery = signal<string>('');
+  teacherVerificationFilter = signal<string>('all');
+  teacherSubjectFilter = signal<string>('all');
   teachersPage = signal<number>(1);
   pageSize = 10;
 
@@ -142,9 +148,20 @@ export class AdminTeachersComponent {
     return Array.isArray(list) ? list : [];
   });
 
+  allSubjectsList = computed(() => {
+    const set = new Set<string>();
+    this.allTeachers().forEach(t => {
+      if (Array.isArray(t.subjects)) {
+        t.subjects.forEach(s => set.add(s));
+      }
+    });
+    return Array.from(set);
+  });
+
   filteredTeachersList = computed(() => {
-    const query = this.searchTeacherQuery.trim().toLowerCase();
-    const verifyFilter = this.teacherVerificationFilter;
+    const query = this.searchTeacherQuery().trim().toLowerCase();
+    const verifyFilter = this.teacherVerificationFilter();
+    const subjectFilter = this.teacherSubjectFilter();
     let list = this.allTeachers();
 
     if (verifyFilter === 'verified') {
@@ -153,9 +170,17 @@ export class AdminTeachersComponent {
       list = list.filter(t => !t.isVerified);
     }
 
+    if (subjectFilter !== 'all') {
+      list = list.filter(t => t.subjects && t.subjects.includes(subjectFilter));
+    }
+
     if (query) {
       list = list.filter(t => 
         t.name.toLowerCase().includes(query) || 
+        String(t.id).toLowerCase().includes(query) ||
+        (t.education && t.education.toLowerCase().includes(query)) ||
+        (t.location && t.location.toLowerCase().includes(query)) ||
+        (t.hourlyRate && String(t.hourlyRate).includes(query)) ||
         t.subjects.some(s => s.toLowerCase().includes(query))
       );
     }

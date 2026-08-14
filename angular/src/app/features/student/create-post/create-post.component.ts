@@ -197,12 +197,13 @@ export class StudentCreatePostComponent {
           this.router.navigate(['/student/posts']);
         });
       },
-      error: () => {
+      error: (err: any) => {
+        const msg = err?.error?.message || 'حدث خطأ ما أثناء الاتصال بالخادم، يرجى المحاولة لاحقاً.';
         Swal.fire({
-          icon: 'error',
-          title: 'فشل نشر الطلب',
-          text: 'حدث خطأ ما أثناء الاتصال بالخادم، يرجى المحاولة لاحقاً.',
-          confirmButtonColor: '#ef4444'
+          icon: 'warning',
+          title: 'تنبيه تعارض المواعيد ⚠️',
+          text: msg,
+          confirmButtonColor: '#4c007e'
         });
       }
     });

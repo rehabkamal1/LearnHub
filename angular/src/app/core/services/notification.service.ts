@@ -19,12 +19,12 @@ export class NotificationService {
 
   constructor() {
     this.fetchNotifications();
-    // Smart poll notifications every 15 seconds only when document is active to optimize performance
+    // Smart poll notifications every 45 seconds only when document is active to optimize performance
     setInterval(() => {
       if (document.visibilityState === 'visible') {
         this.fetchNotifications();
       }
-    }, 15000);
+    }, 45000);
   }
 
   fetchNotifications(userId?: string): void {

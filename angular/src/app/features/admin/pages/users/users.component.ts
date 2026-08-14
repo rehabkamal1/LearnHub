@@ -57,7 +57,7 @@ export interface AdminUser {
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <select [(ngModel)]="selectedRoleFilter" (change)="usersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <select [ngModel]="selectedRoleFilter()" (ngModelChange)="selectedRoleFilter.set($event); usersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
               <option value="all">جميع الرتب</option>
               <option value="student">طلاب (Students)</option>
               <option value="teacher">معلمون (Teachers)</option>
@@ -65,7 +65,7 @@ export interface AdminUser {
               <option value="admin">مسؤولو النظام (Admins)</option>
             </select>
 
-            <input [(ngModel)]="searchUserQuery" (ngModelChange)="usersPage.set(1)" placeholder="بحث باسم المستخدم أو البريد..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-52 focus:ring-2 focus:ring-purple-500">
+            <input [ngModel]="searchUserQuery()" (ngModelChange)="searchUserQuery.set($event); usersPage.set(1)" placeholder="بحث باسم المستخدم أو البريد..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-52 focus:ring-2 focus:ring-purple-500">
             
             <button (click)="openAddUserModal()" class="px-4 py-2 bg-purple-950 hover:bg-purple-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer">
               + إضافة مستخدم جديد
@@ -150,8 +150,8 @@ export class AdminUsersComponent implements OnInit {
   private apiUrl = environment.apiUrl || 'http://localhost:8000/api';
 
   usersList = signal<AdminUser[]>([]);
-  searchUserQuery = '';
-  selectedRoleFilter = 'all';
+  searchUserQuery = signal<string>('');
+  selectedRoleFilter = signal<string>('all');
   usersPage = signal<number>(1);
   pageSize = 10;
 
@@ -170,8 +170,8 @@ export class AdminUsersComponent implements OnInit {
   }
 
   filteredUsersList = computed(() => {
-    const query = this.searchUserQuery.trim().toLowerCase();
-    const roleFilter = this.selectedRoleFilter;
+    const query = this.searchUserQuery().trim().toLowerCase();
+    const roleFilter = this.selectedRoleFilter();
     let list = this.usersList();
 
     if (roleFilter !== 'all') {
@@ -181,7 +181,9 @@ export class AdminUsersComponent implements OnInit {
       list = list.filter(u => 
         u.name.toLowerCase().includes(query) || 
         u.email.toLowerCase().includes(query) ||
-        (u.phone && u.phone.includes(query))
+        String(u.id).toLowerCase().includes(query) ||
+        (u.phone && u.phone.includes(query)) ||
+        (u.created_at && u.created_at.includes(query))
       );
     }
     return list;

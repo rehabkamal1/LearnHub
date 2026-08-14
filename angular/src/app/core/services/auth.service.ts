@@ -56,6 +56,7 @@ export class AuthService {
   logout() {
     this.currentUser.set(null);
     localStorage.removeItem('learnhub_user');
+    window.location.href = '/auth/login';
   }
 }
 

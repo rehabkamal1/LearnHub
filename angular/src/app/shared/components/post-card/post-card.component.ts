@@ -64,6 +64,10 @@ import Swal from 'sweetalert2';
 
         <!-- Right Side: Post Type Pill & Save Bookmark -->
         <div class="flex items-center gap-2">
+          <span *ngIf="isPostClosed" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 text-xs font-black rounded-xl flex items-center gap-1 shadow-2xs">
+            🔒 تم قبول عرض (مغلق)
+          </span>
+
           <span [ngClass]="{
             'bg-emerald-50 text-emerald-700 border-emerald-200': post.postType === 'student_request',
             'bg-indigo-50 text-indigo-700 border-indigo-200': post.postType === 'teacher_post',
@@ -152,12 +156,28 @@ import Swal from 'sweetalert2';
         </button>
 
         <!-- Send Proposal (ONLY FOR TEACHER ON STUDENT REQUEST) -->
-        <button *ngIf="isTeacherUser() && post.postType === 'student_request'" 
-                (click)="onSendProposalClick()" 
-                class="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all col-span-2 sm:col-span-1">
-          <span class="text-base">📩</span>
-          <span>قدم عرض</span>
-        </button>
+        <ng-container *ngIf="isTeacherUser() && post.postType === 'student_request'">
+          <button *ngIf="!isPostClosed && !myExistingProposal" 
+                  (click)="onSendProposalClick()" 
+                  class="py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all col-span-2 sm:col-span-1">
+            <span class="text-base">📩</span>
+            <span>قدم عرض</span>
+          </button>
+
+          <button *ngIf="isPostClosed" 
+                  disabled 
+                  class="py-2 px-3 bg-slate-100 text-slate-500 font-black rounded-xl flex items-center justify-center gap-1.5 border border-slate-200 opacity-80 cursor-not-allowed col-span-2 sm:col-span-1">
+            <span class="text-base">🔒</span>
+            <span>تم قبول عرض آخر</span>
+          </button>
+
+          <button *ngIf="!isPostClosed && myExistingProposal" 
+                  disabled 
+                  class="py-2 px-3 bg-indigo-50 text-indigo-700 font-black rounded-xl flex items-center justify-center gap-1.5 border border-indigo-200 opacity-90 cursor-default col-span-2 sm:col-span-1">
+            <span class="text-base">💬</span>
+            <span>قدمت عرضاً بالفعل</span>
+          </button>
+        </ng-container>
 
         <!-- Share Action Button -->
         <button (click)="sharePost()" class="py-2 px-3 hover:bg-slate-50 text-slate-600 rounded-xl flex items-center justify-center gap-2 transition-all" [ngClass]="{'col-span-2 sm:col-span-1': !(isTeacherUser() && post.postType === 'student_request')}">
@@ -295,8 +315,22 @@ export class PostCardComponent implements OnInit {
   proposalsList: TeacherProposal[] = [];
   isAcceptingProposal: boolean = false;
 
-  ngOnInit() {}
+  ngOnInit() {
+    if (this.isTeacherUser() || (this.post?.proposalsCount && this.post.proposalsCount > 0)) {
+      this.loadProposals();
+    }
+  }
 
+  get isPostClosed(): boolean {
+    if (!this.post) return false;
+    return this.post.status === 'closed' || this.post.status === 'accepted' || this.proposalsList.some(p => p.status === 'accepted');
+  }
+
+  get myExistingProposal(): TeacherProposal | undefined {
+    const user = this.authService.currentUser();
+    if (!user || user.role !== 'teacher') return undefined;
+    return this.proposalsList.find(p => String(p.teacherId) === String(user.id) || p.teacherId === user.id);
+  }
 
   isTeacherUser(): boolean {
     const user = this.authService.currentUser();
@@ -372,6 +406,26 @@ export class PostCardComponent implements OnInit {
   }
 
   onSendProposalClick() {
+    if (this.isPostClosed) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'الطلب مغلق 🔒',
+        text: 'تم قبول عرض معلم آخر على هذا الطلب بالفعل ولا يمكن استقبال عروض جديدة.',
+        confirmButtonColor: '#4c007e'
+      });
+      return;
+    }
+
+    if (this.myExistingProposal) {
+      Swal.fire({
+        icon: 'info',
+        title: 'عرض سابق 💬',
+        text: 'لقد قدمت عرضاً بالفعل على هذا الطلب بقيمة ' + (this.myExistingProposal.price || this.myExistingProposal.proposedPrice) + ' ج.م.',
+        confirmButtonColor: '#4c007e'
+      });
+      return;
+    }
+
     this.actionClicked.emit(this.post);
   }
 
@@ -412,21 +466,25 @@ export class PostCardComponent implements OnInit {
           next: () => {
             this.isAcceptingProposal = false;
             proposal.status = 'accepted';
+            this.post.status = 'closed';
             Swal.fire({
               icon: 'success',
               title: 'تم قبول العرض بنجاح! 🎉',
-              text: 'تمت إحالة الطلب بنجاح. يمكنك الآن متابعة حصصك والسداد.',
+              text: 'تمت إحالة الطلب بنجاح وإغلاق المنشور. يمكنك الآن متابعة حصصك والسداد.',
               confirmButtonColor: '#4f46e5'
             }).then(() => {
-              this.router.navigate(['/student/sessions']);
+              const role = (this.authService.currentUser()?.role || 'student').toLowerCase();
+              this.router.navigate([`/${role}/sessions`]);
             });
           },
-          error: () => {
+          error: (err: any) => {
             this.isAcceptingProposal = false;
+            const msg = err?.error?.message || 'تعذر قبول العرض حالياً، يرجى المحاولة لاحقاً.';
             Swal.fire({
-              icon: 'error',
-              title: 'حدث خطأ',
-              text: 'تعذر قبول العرض حالياً، يرجى المحاولة لاحقاً.'
+              icon: 'warning',
+              title: 'تنبيه تعارض المواعيد ⚠️',
+              text: msg,
+              confirmButtonColor: '#4f46e5'
             });
           }
         });

@@ -308,7 +308,16 @@ export class CommunityFeedComponent implements OnInit {
           timer: 2500
         });
       },
-      error: () => this.isSubmittingPost = false
+      error: (err: any) => {
+        this.isSubmittingPost = false;
+        const msg = err?.error?.message || 'تعذر نشر الطلب حالياً، يرجى التأكد من عدم وجود تعارض في مواعيدك.';
+        Swal.fire({
+          icon: 'warning',
+          title: 'تنبيه تعارض المواعيد ⚠️',
+          text: msg,
+          confirmButtonColor: '#4c007e'
+        });
+      }
     });
   }
 

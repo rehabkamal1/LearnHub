@@ -232,7 +232,7 @@ export interface AdminUser {
 
           <div class="flex flex-wrap items-center gap-3">
             <!-- Filter By Role -->
-            <select [(ngModel)]="selectedRoleFilter" (change)="usersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <select [ngModel]="selectedRoleFilter()" (ngModelChange)="selectedRoleFilter.set($event); usersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
               <option value="all">جميع الرتب</option>
               <option value="student">طلاب (Students)</option>
               <option value="teacher">معلمون (Teachers)</option>
@@ -240,7 +240,7 @@ export interface AdminUser {
               <option value="admin">مسؤولو النظام (Admins)</option>
             </select>
 
-            <input [(ngModel)]="searchUserQuery" (ngModelChange)="usersPage.set(1)" placeholder="بحث باسم المستخدم أو الايميل..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-52 focus:ring-2 focus:ring-purple-500">
+            <input [ngModel]="searchUserQuery()" (ngModelChange)="searchUserQuery.set($event); usersPage.set(1)" placeholder="بحث باسم المستخدم أو الايميل..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-52 focus:ring-2 focus:ring-purple-500">
             
             <button (click)="openAddUserModal()" class="px-4 py-2 bg-purple-950 hover:bg-purple-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer">
               + إضافة مستخدم
@@ -330,18 +330,18 @@ export interface AdminUser {
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <select [(ngModel)]="teacherVerificationFilter" (change)="teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
-              <option value="all">جميع التوثيقات</option>
+            <select [ngModel]="teacherVerificationFilter()" (ngModelChange)="teacherVerificationFilter.set($event); teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
+              <option value="all">جميع حالات التوثيق</option>
               <option value="verified">الموثقون فقط ✓</option>
               <option value="unverified">غير الموثقين</option>
             </select>
 
-            <select [(ngModel)]="teacherSubjectFilter" (change)="teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <select [ngModel]="teacherSubjectFilter()" (ngModelChange)="teacherSubjectFilter.set($event); teachersPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
               <option value="all">جميع التخصصات</option>
-              <option *ngFor="let sub of availableTeacherSubjects()" [value]="sub">{{ sub }}</option>
+              <option *ngFor="let s of allSubjectsList()" [value]="s">{{ s }}</option>
             </select>
 
-            <input [(ngModel)]="searchTeacherQuery" (ngModelChange)="teachersPage.set(1)" placeholder="بحث بكل الفيلدات (الاسم، التخصص، السعر...)" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-60 focus:ring-2 focus:ring-purple-500">
+            <input [ngModel]="searchTeacherQuery()" (ngModelChange)="searchTeacherQuery.set($event); teachersPage.set(1)" placeholder="بحث باسم المعلم، التخصص، المؤهل، السعر..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-60 focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -424,14 +424,14 @@ export interface AdminUser {
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <select [(ngModel)]="sessionStatusFilter" (change)="sessionsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <select [ngModel]="sessionStatusFilter()" (ngModelChange)="sessionStatusFilter.set($event); sessionsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
               <option value="all">جميع الحالات</option>
               <option value="awaiting_payment">بانتظار السداد</option>
               <option value="confirmed">مؤكدة</option>
               <option value="completed">مكتملة</option>
             </select>
 
-            <input [(ngModel)]="searchSessionQuery" (ngModelChange)="sessionsPage.set(1)" placeholder="بحث بكل الفيلدات (رقم الحصة، الطالب، المعلم...)" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-64 focus:ring-2 focus:ring-purple-500">
+            <input [ngModel]="searchSessionQuery()" (ngModelChange)="searchSessionQuery.set($event); sessionsPage.set(1)" placeholder="بحث برقم الحصة، الطالب، المعلم، المادة..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-64 focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -505,13 +505,13 @@ export interface AdminUser {
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <select [(ngModel)]="postTypeFilter" (change)="postsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <select [ngModel]="postTypeFilter()" (ngModelChange)="postTypeFilter.set($event); postsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
               <option value="all">جميع المنشورات</option>
               <option value="student_request">طلبات دروس</option>
               <option value="teacher_post">عروض معلمين</option>
             </select>
 
-            <input [(ngModel)]="searchPostQuery" (ngModelChange)="postsPage.set(1)" placeholder="بحث بكل الفيلدات (صاحب المنشور، المادة، الميزانية...)" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-64 focus:ring-2 focus:ring-purple-500">
+            <input [ngModel]="searchPostQuery()" (ngModelChange)="searchPostQuery.set($event); postsPage.set(1)" placeholder="بحث بعنوان المنشور، صاحب الطلب، المادة..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-64 focus:ring-2 focus:ring-purple-500">
           </div>
         </div>
 
@@ -580,15 +580,15 @@ export interface AdminUser {
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <select [(ngModel)]="adStatusFilter" (change)="adsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <select [ngModel]="adStatusFilter()" (ngModelChange)="adStatusFilter.set($event); adsPage.set(1)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500">
               <option value="all">جميع الإعلانات</option>
-              <option value="active">المعروضة فقط</option>
-              <option value="inactive">المعطلة فقط</option>
+              <option value="active">النشطة فقط ✓</option>
+              <option value="inactive">غير النشطة</option>
             </select>
 
-            <input [(ngModel)]="searchAdQuery" (ngModelChange)="adsPage.set(1)" placeholder="بحث بكل الفيلدات (العنوان، الوصف، الرابط...)" class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-60 focus:ring-2 focus:ring-purple-500">
+            <input [ngModel]="searchAdQuery()" (ngModelChange)="searchAdQuery.set($event); adsPage.set(1)" placeholder="بحث بعنوان الإعلان أو الرابط..." class="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 w-56 focus:ring-2 focus:ring-purple-500">
 
-            <button (click)="openAddAdModal()" class="px-4 py-2.5 bg-purple-950 hover:bg-purple-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer">
+            <button (click)="openAddAdModal()" class="px-4 py-2 bg-purple-950 hover:bg-purple-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer">
               + إضافة إعلان جديد
             </button>
           </div>
@@ -622,7 +622,7 @@ export interface AdminUser {
         <!-- Ads Pagination Bar -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100 text-xs">
           <span class="text-slate-500 font-medium">
-            عرض {{ adsStartIndex() }} إلى {{ adsEndIndex() }} من إجمالي {{ filteredAdsList().length }} إعلان
+            عرض {{ adsStartIndex() }} إلى {{ adsEndIndex() }} من إجمالي {{ allAds().length }} إعلان
           </span>
           <div class="flex items-center gap-2">
             <button [disabled]="adsPage() === 1" (click)="adsPage.set(adsPage() - 1)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 rounded-lg font-bold transition-all cursor-pointer">السابق</button>
@@ -652,30 +652,30 @@ export class AdminDashboardComponent implements OnInit {
 
   // Users signals & state
   usersList = signal<AdminUser[]>([]);
-  searchUserQuery = '';
-  selectedRoleFilter = 'all';
+  searchUserQuery = signal<string>('');
+  selectedRoleFilter = signal<string>('all');
   usersPage = signal<number>(1);
   pageSize = 10;
 
   // Teachers state & pagination
-  searchTeacherQuery = '';
-  teacherVerificationFilter = 'all';
-  teacherSubjectFilter = 'all';
+  searchTeacherQuery = signal<string>('');
+  teacherVerificationFilter = signal<string>('all');
+  teacherSubjectFilter = signal<string>('all');
   teachersPage = signal<number>(1);
 
   // Sessions state & pagination
-  searchSessionQuery = '';
-  sessionStatusFilter = 'all';
+  searchSessionQuery = signal<string>('');
+  sessionStatusFilter = signal<string>('all');
   sessionsPage = signal<number>(1);
 
   // Posts state & pagination
-  searchPostQuery = '';
-  postTypeFilter = 'all';
+  searchPostQuery = signal<string>('');
+  postTypeFilter = signal<string>('all');
   postsPage = signal<number>(1);
 
-  // Ads pagination & filters
-  searchAdQuery = '';
-  adStatusFilter = 'all';
+  // Ads pagination & filtering
+  searchAdQuery = signal<string>('');
+  adStatusFilter = signal<string>('all');
   adsPage = signal<number>(1);
 
   ngOnInit() {
@@ -720,10 +720,10 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
-  // Filtered Lists & Paginated Computeds (Multi-Field Filtering)
+  // Filtered Lists & Paginated Computeds
   filteredUsersList = computed(() => {
-    const query = this.searchUserQuery.trim().toLowerCase();
-    const roleFilter = this.selectedRoleFilter;
+    const query = this.searchUserQuery().trim().toLowerCase();
+    const roleFilter = this.selectedRoleFilter();
     let list = this.usersList();
 
     if (roleFilter !== 'all') {
@@ -732,12 +732,11 @@ export class AdminDashboardComponent implements OnInit {
 
     if (query) {
       list = list.filter(u =>
-        (u.id && String(u.id).toLowerCase().includes(query)) ||
-        (u.name && u.name.toLowerCase().includes(query)) ||
-        (u.email && u.email.toLowerCase().includes(query)) ||
+        u.name.toLowerCase().includes(query) ||
+        u.email.toLowerCase().includes(query) ||
+        String(u.id).toLowerCase().includes(query) ||
         (u.phone && u.phone.includes(query)) ||
-        (u.role && u.role.toLowerCase().includes(query)) ||
-        (u.created_at && u.created_at.toLowerCase().includes(query))
+        (u.created_at && u.created_at.includes(query))
       );
     }
 
@@ -760,7 +759,7 @@ export class AdminDashboardComponent implements OnInit {
     return Array.isArray(list) ? list : [];
   });
 
-  availableTeacherSubjects = computed(() => {
+  allSubjectsList = computed(() => {
     const set = new Set<string>();
     this.allTeachers().forEach(t => {
       if (Array.isArray(t.subjects)) {
@@ -771,9 +770,9 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   filteredTeachersList = computed(() => {
-    const query = this.searchTeacherQuery.trim().toLowerCase();
-    const verifyFilter = this.teacherVerificationFilter;
-    const subjectFilter = this.teacherSubjectFilter;
+    const query = this.searchTeacherQuery().trim().toLowerCase();
+    const verifyFilter = this.teacherVerificationFilter();
+    const subjectFilter = this.teacherSubjectFilter();
     let list = this.allTeachers();
 
     if (verifyFilter === 'verified') {
@@ -788,13 +787,12 @@ export class AdminDashboardComponent implements OnInit {
 
     if (query) {
       list = list.filter(t =>
-        (t.id && String(t.id).toLowerCase().includes(query)) ||
-        (t.name && t.name.toLowerCase().includes(query)) ||
-        (t.location && t.location.toLowerCase().includes(query)) ||
+        t.name.toLowerCase().includes(query) ||
+        String(t.id).toLowerCase().includes(query) ||
         (t.education && t.education.toLowerCase().includes(query)) ||
+        (t.location && t.location.toLowerCase().includes(query)) ||
         (t.hourlyRate && String(t.hourlyRate).includes(query)) ||
-        (t.rating && String(t.rating).includes(query)) ||
-        (t.subjects && t.subjects.some(s => s.toLowerCase().includes(query)))
+        t.subjects.some(s => s.toLowerCase().includes(query))
       );
     }
 
@@ -818,8 +816,8 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   filteredSessionsList = computed(() => {
-    const query = this.searchSessionQuery.trim().toLowerCase();
-    const status = this.sessionStatusFilter;
+    const status = this.sessionStatusFilter();
+    const query = this.searchSessionQuery().trim().toLowerCase();
     let list = this.allSessions();
 
     if (status !== 'all') {
@@ -828,13 +826,12 @@ export class AdminDashboardComponent implements OnInit {
 
     if (query) {
       list = list.filter(s =>
-        (s.id && String(s.id).toLowerCase().includes(query)) ||
+        String(s.id).toLowerCase().includes(query) ||
         (s.studentName && s.studentName.toLowerCase().includes(query)) ||
         (s.teacherName && s.teacherName.toLowerCase().includes(query)) ||
         (s.subject && s.subject.toLowerCase().includes(query)) ||
         (s.scheduledAt && s.scheduledAt.toLowerCase().includes(query)) ||
-        (s.price && String(s.price).includes(query)) ||
-        (s.status && s.status.toLowerCase().includes(query))
+        (s.price && String(s.price).includes(query))
       );
     }
 
@@ -858,8 +855,8 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   filteredPostsList = computed(() => {
-    const query = this.searchPostQuery.trim().toLowerCase();
-    const type = this.postTypeFilter;
+    const type = this.postTypeFilter();
+    const query = this.searchPostQuery().trim().toLowerCase();
     let list = this.allPosts();
 
     if (type !== 'all') {
@@ -868,14 +865,13 @@ export class AdminDashboardComponent implements OnInit {
 
     if (query) {
       list = list.filter(p =>
-        (p.id && String(p.id).toLowerCase().includes(query)) ||
-        (p.authorName && p.authorName.toLowerCase().includes(query)) ||
         (p.title && p.title.toLowerCase().includes(query)) ||
         (p.description && p.description.toLowerCase().includes(query)) ||
+        (p.authorName && p.authorName.toLowerCase().includes(query)) ||
         (p.subjectName && p.subjectName.toLowerCase().includes(query)) ||
         (p.subject && p.subject.toLowerCase().includes(query)) ||
         (p.budget && String(p.budget).includes(query)) ||
-        (p.createdAt && p.createdAt.toLowerCase().includes(query))
+        String(p.id).toLowerCase().includes(query)
       );
     }
 
@@ -899,8 +895,8 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   filteredAdsList = computed(() => {
-    const query = this.searchAdQuery.trim().toLowerCase();
-    const status = this.adStatusFilter;
+    const status = this.adStatusFilter();
+    const query = this.searchAdQuery().trim().toLowerCase();
     let list = this.allAds();
 
     if (status === 'active') {
@@ -911,11 +907,11 @@ export class AdminDashboardComponent implements OnInit {
 
     if (query) {
       list = list.filter(a =>
-        (a.id && String(a.id).toLowerCase().includes(query)) ||
         (a.title && a.title.toLowerCase().includes(query)) ||
         (a.description && a.description.toLowerCase().includes(query)) ||
         (a.badgeText && a.badgeText.toLowerCase().includes(query)) ||
-        (a.targetLink && a.targetLink.toLowerCase().includes(query))
+        (a.targetLink && a.targetLink.toLowerCase().includes(query)) ||
+        String(a.id).toLowerCase().includes(query)
       );
     }
 

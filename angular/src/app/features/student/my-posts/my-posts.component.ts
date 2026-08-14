@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PostService } from '../../../core/services/post.service';
@@ -67,12 +67,25 @@ import { PostCardComponent } from '../../../shared/components/post-card/post-car
     </div>
   `
 })
-export class StudentMyPostsComponent {
+export class StudentMyPostsComponent implements OnInit {
   postService = inject(PostService);
   authService = inject(AuthService);
 
+  ngOnInit() {
+    const currentUser = this.authService.currentUser();
+    if (currentUser?.id) {
+      this.postService.fetchPosts({ myPostsOnly: true }).subscribe();
+    } else {
+      this.postService.fetchPosts().subscribe();
+    }
+  }
+
   get posts(): StudentPost[] {
-    return this.postService.postsList();
+    const user = this.authService.currentUser();
+    const list = this.postService.postsList();
+    if (!user?.id) return [];
+    
+    return list.filter(p => String(p.userId) === String(user.id));
   }
 
   get userName(): string {
@@ -80,6 +93,8 @@ export class StudentMyPostsComponent {
   }
 
   get userAvatar(): string {
+    const user = this.authService.currentUser();
+    if (user?.avatar) return user.avatar;
     return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(this.userName) + '&background=4c007e&color=fff';
   }
 }

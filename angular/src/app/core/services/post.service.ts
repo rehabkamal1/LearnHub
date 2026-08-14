@@ -23,12 +23,12 @@ export class PostService {
   constructor() {
     this.fetchSubjects().subscribe();
     this.fetchPosts().subscribe();
-    // Auto-poll posts every 10 seconds for real-time dashboard updates without reload
+    // Smart poll posts every 60 seconds only when tab is active to eliminate slowness
     setInterval(() => {
-      if (!this.isLoading()) {
+      if (document.visibilityState === 'visible' && !this.isLoading()) {
         this.fetchPosts().subscribe();
       }
-    }, 10000);
+    }, 60000);
   }
 
   fetchSubjects(): Observable<Subject[]> {
